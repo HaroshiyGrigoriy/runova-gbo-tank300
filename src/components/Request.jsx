@@ -1,56 +1,11 @@
-import { useState, useEffect } from "react";
+import useApplicationForm from "../hooks/useApplicationForm";
 import "../styles/request.css";
 
 export default function Request({ id = "request" }) {
-  const [form, setForm]       = useState({ name: "", city: "", phone: "", comment: "" });
-  const [touched, setTouched] = useState({});
-  const [errors,  setErrors]  = useState({});
-  const [sending, setSending] = useState(false);
-  const [sent,    setSent]    = useState(false);
-
-  /* ────────── helpers ────────── */
-  const validate = f => {
-    const e = {};
-    if (!f.name.trim())                    e.name    = "Введите имя";
-    if (!f.city.trim())                    e.city    = "Укажите город";
-    if (!/^\+?\d[\d ()-]{8,}$/.test(f.phone)) e.phone = "Телефон некорректен";
-    if (f.comment.length > 200)            e.comment = "Макс 200 симв.";
-    return e;
-  };
-  useEffect(() => setErrors(validate(form)), [form]);
-
-  const onChange = e => {
-    const { name, value } = e.target;
-    setForm(f => ({ ...f, [name]: value }));
-  };
-  const onBlur   = e => setTouched(t => ({ ...t, [e.target.name]: true }));
-
-  const canSend  = !sending && Object.keys(errors).length === 0;
-
-  const submit   = async e => {
-    e.preventDefault();
-    const errs = validate(form);
-    setErrors(errs);
-    setTouched({ name: true, city: true, phone: true, comment: true });
-    if (Object.keys(errs).length) return;
-
-    setSending(true);
-    try {
-      /* 👉 сюда подключите свой fetch/axios:
-      await fetch("/api/lead", {
-        method:"POST",
-        headers:{ "Content-Type":"application/json" },
-        body:JSON.stringify({ ...form, source:"request-section" })
-      });
-      */
-      await new Promise(r => setTimeout(r, 1200)); // имитация
-      setSent(true);
-    } catch {
-      alert("Ошибка отправки. Попробуйте снова.");
-    } finally {
-      setSending(false);
-    }
-  };
+  const {
+    form, touched, errors, sending, sent, setSent, message,
+    handleChange: onChange, handleBlur: onBlur, handleSubmit: submit, canSubmit: canSend,
+  } = useApplicationForm('request-section');
 
   /* ────────── UI ────────── */
   return (
@@ -60,7 +15,7 @@ export default function Request({ id = "request" }) {
           <div className="request-form-wrap">
             <h2 className="request-title">Оставить заявку</h2>
             <p className="request-lead">
-              Полный <strong>отказ от бензина</strong> для&nbsp;Tank 300
+              Полный <strong>отказ от&nbsp;бензина</strong> для&nbsp;Tank&nbsp;300
             </p>
 
             <form className="request-form" onSubmit={submit} noValidate>
@@ -119,12 +74,14 @@ export default function Request({ id = "request" }) {
 
               <button
                 type="submit"
+                aria-label={sending ? "Отправка заявки" : "Отправить"}
                 className="request-submit"
                 disabled={!canSend}
               >
                 {sending ? <span className="spinner" /> : "Отправить"}
               </button>
 
+              {message && <p role="alert">{message} <a href="#contacts">Контакты</a></p>}
               <p className="privacy-note">
                 Нажимая кнопку, вы&nbsp;соглашаетесь с&nbsp;обработкой персональных данных
               </p>
