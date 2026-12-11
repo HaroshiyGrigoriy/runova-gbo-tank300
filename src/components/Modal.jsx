@@ -1,18 +1,12 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import "./Modal.css";
-import { sendApp } from "../services/appService";
+import useApplicationForm from "../hooks/useApplicationForm";
 
 export default function Modal({ onClose, source = "default" }) {
-  const [form, setForm] = useState({
-    name: "",
-    city: "",
-    phone: "",
-    comment: ""
-  });
-  const [touched, setTouched] = useState({});
-  const [errors, setErrors] = useState({});
-  const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
+  const {
+    form, touched, errors, sending, sent, message,
+    handleChange, handleBlur, handleSubmit, canSubmit,
+  } = useApplicationForm(source);
   const overlayRef = useRef(null);
   const containerRef = useRef(null);
 
@@ -33,48 +27,6 @@ export default function Modal({ onClose, source = "default" }) {
   const handleOverlayClick = e => {
     if (e.target === overlayRef.current && !sending) {
       onClose();
-    }
-  };
-
-  // Валидация
-  const validate = (f = form) => {
-    const errs = {};
-    if (!f.name.trim()) errs.name = "Введите имя";
-    if (!f.city.trim()) errs.city = "Укажите город";
-    if (!/^\+?\d[\d\s\-()]{9,}$/.test(f.phone.trim())) errs.phone = "Телефон некорректен";
-    if (f.comment.length > 200) errs.comment = "Максимум 200 символов";
-    return errs;
-  };
-
-  useEffect(() => {
-    setErrors(validate());
-  }, [form]);
-
-  const handleChange = e => {
-    const { name, value } = e.target;
-    setForm(f => ({ ...f, [name]: value }));
-  };
-  const handleBlur = e => {
-    setTouched(t => ({ ...t, [e.target.name]: true }));
-  };
-
-  const canSubmit = Object.keys(errors).length === 0 && !sending;
-
-  const handleSubmit = async e => {
-    e.preventDefault();
-    const errs = validate();
-    setErrors(errs);
-    setTouched({ name: true, city: true, phone: true, comment: true });
-    if (Object.keys(errs).length > 0) return;
-
-    setSending(true);
-    try {
-      await sendApp({...form,source});
-      setSent(true);
-    } catch (e) {
-      alert("Ошибка отправки. Попробуйте ещё раз.");
-    } finally {
-      setSending(false);
     }
   };
 
@@ -114,8 +66,9 @@ export default function Modal({ onClose, source = "default" }) {
 
               <form onSubmit={handleSubmit} className="modal-form" noValidate>
                 <div className={`field ${touched.name && errors.name ? "field--error" : ""}`}>
-                  <label>Имя</label>
+                  <label htmlFor="modal-name">Имя</label>
                   <input
+                    id="modal-name"
                     name="name"
                     value={form.name}
                     onChange={handleChange}
@@ -128,8 +81,9 @@ export default function Modal({ onClose, source = "default" }) {
                 </div>
 
                 <div className={`field ${touched.city && errors.city ? "field--error" : ""}`}>
-                  <label>Город</label>
+                  <label htmlFor="modal-city">Город</label>
                   <input
+                    id="modal-city"
                     name="city"
                     value={form.city}
                     onChange={handleChange}
@@ -142,8 +96,9 @@ export default function Modal({ onClose, source = "default" }) {
                 </div>
 
                 <div className={`field ${touched.phone && errors.phone ? "field--error" : ""}`}>
-                  <label>Телефон</label>
+                  <label htmlFor="modal-phone">Телефон</label>
                   <input
+                    id="modal-phone"
                     name="phone"
                     value={form.phone}
                     onChange={handleChange}
@@ -156,8 +111,9 @@ export default function Modal({ onClose, source = "default" }) {
                 </div>
 
                 <div className={`field ${touched.comment && errors.comment ? "field--error" : ""}`}>
-                  <label>Комментарий (необязательно)</label>
+                  <label htmlFor="modal-comment">Комментарий (необязательно)</label>
                   <textarea
+                    id="modal-comment"
                     name="comment"
                     rows={3}
                     value={form.comment}
@@ -172,6 +128,7 @@ export default function Modal({ onClose, source = "default" }) {
 
                 <button
                   type="submit"
+                  aria-label={sending ? "Отправка заявки" : "Отправить"}
                   className="modal-submit"
                   disabled={!canSubmit}
                 >
@@ -182,6 +139,7 @@ export default function Modal({ onClose, source = "default" }) {
                   )}
                 </button>
 
+                {message && <p role="alert">{message} <a href="#contacts" onClick={onClose}>Контакты</a></p>}
                 <div className="privacy-note">
                   Нажимая кнопку, вы соглашаетесь с обработкой данных.
                 </div>
